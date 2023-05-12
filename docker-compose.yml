@@ -22,9 +22,9 @@ services:
       dockerfile: Dockerfile
     ports:
       - "8000:80"
-    volumes:
-      - ../glpi:/var/www/html/glpi
-      - '.:/var/www/html/glpi/plugins/singlesignon'
+    #volumes:
+      #- ../glpi:/var/www/html/glpi
+      #- '.:/var/www/html/glpi/plugins/singlesignon'
     environment:
       - TIMEZONE=America/Sao_Paulo
     restart: always
