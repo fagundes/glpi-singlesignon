@@ -1255,6 +1255,7 @@ class PluginSinglesignonProvider extends CommonDBTM {
       }
 
       //Create fake auth
+      
       $auth                           = new Auth();
       $auth->user                     = $user;
       $auth->auth_succeded            = true;
@@ -1312,6 +1313,9 @@ class PluginSinglesignonProvider extends CommonDBTM {
 
    protected function createUser($resource_array, $login, $email, User $user) {
       switch (static::getClientType()) {
+            // If the user does not exist in the database and the provider is google
+         case 'google':
+            return $this->createGoogleUser();
             // If the user does not exist in the database and the provider is generic (Ex: azure ad without common tenant)
          case 'generic':
             return $this->createUserDefault($resource_array, $login, $email, $user);
@@ -1322,25 +1326,55 @@ class PluginSinglesignonProvider extends CommonDBTM {
       return false;
    }
 
+   protected function createGoogleUser() {
+      // Generates an api token and a personal token... probably not necessary
+      $tokenAPI = base_convert(hash('sha256', time() . mt_rand()), 16, 36);
+      $tokenPersonnel = base_convert(hash('sha256', time() . mt_rand()), 16, 36);
+
+      $realname = '';
+      if (isset($resource_array['family_name'])) {
+         $realname = $resource_array['family_name'];
+      }
+      $firstname = '';
+      if (isset($resource_array['given_name'])) {
+         $firstname = $resource_array['given_name'];
+      }
+      $useremail = $email;
+      if (isset($resource_array['email'])) {
+         $useremail = $resource_array['email'];
+      }
+
+      $userPost = [
+         'name' => $login,
+         'add' => 1,
+         'realname' => $realname,
+         'firstname' => $firstname,
+         //'picture' => $resource_array['picture'] ?? '',
+         'api_token' => $tokenAPI,
+         'personal_token' => $tokenPersonnel,
+         'is_active' => 1
+      ];
+      $userPost['_useremails'][-1] = $useremail;
+      $user->add($userPost);
+      return $user;
+   }
+
    protected function createUserDefault($resource_array, $login, $email, User $user) {
       try {
          // Generates an api token and a personal token... probably not necessary
-         $tokenAPI       = base_convert(hash('sha256', time() . mt_rand()), 16, 36);
+         $tokenAPI = base_convert(hash('sha256', time() . mt_rand()), 16, 36);
          $tokenPersonnel = base_convert(hash('sha256', time() . mt_rand()), 16, 36);
-
-         $splitname      = $this->fields['split_name'];
+         $splitname = $this->fields['split_name'];
          $firstLastArray = ($splitname) ? preg_split('/ /', $resource_array['name'], 2) : preg_split('/ /', $resource_array['displayName'], 2);
-
          $userPost = [
-            'name'           => $login,
-            'add'            => 1,
-            'realname'       => $firstLastArray[1],
-            'firstname'      => $firstLastArray[0],
-            'api_token'      => $tokenAPI,
+            'name' => $login,
+            'add' => 1,
+            'realname' => $firstLastArray[1],
+            'firstname' => $firstLastArray[0],
+            'api_token' => $tokenAPI,
             'personal_token' => $tokenPersonnel,
-            'is_active'      => 1,
+            'is_active' => 1
          ];
-
          // Set the office location from Office 365 user as entity for the GLPI new user if they names match
          if (isset($resource_array['officeLocation'])) {
             global $DB;
@@ -1351,24 +1385,21 @@ class PluginSinglesignonProvider extends CommonDBTM {
                }
             }
          }
-
          if ($email) {
             $userPost['_useremails'][-1] = $email;
          }
-
          //$user->check(-1, CREATE, $userPost);
          $newID = $user->add($userPost);
 
          $profils = 0;
          // Verification default profiles exist in the entity
          // If no default profile exists, the user will not be able to log in.
-         // In this case, we retrieve a profile and an entity and assign these values to it.
-         // The administrator can change these values later.
+         // In this case, we retrieve a profile and an entity and assign these values ​​to it.
+         // The administrator can change these values ​​later.
          if (0 == Profile::getDefault()) {
             // No default profiles
             // Profile recovery and assignment
             global $DB;
-
             $datasProfiles = [];
             foreach ($DB->request('glpi_profiles') as $data) {
                array_push($datasProfiles, $data);
@@ -1380,19 +1411,17 @@ class PluginSinglesignonProvider extends CommonDBTM {
             if (count($datasProfiles) > 0 && count($datasEntities) > 0) {
                $profils = $datasProfiles[0]['id'];
                $entitie = $datasEntities[0]['id'];
-
-               $profile                     = new Profile_User();
-               $userProfile['users_id']     = intval($user->fields['id']);
-               $userProfile['entities_id']  = intval($entitie);
+               $profile   = new Profile_User();
+               $userProfile['users_id'] = intval($user->fields['id']);
+               $userProfile['entities_id'] = intval($entitie);
                $userProfile['is_recursive'] = 0;
-               $userProfile['profiles_id']  = intval($profils);
-               $userProfile['add']          = "Ajouter";
+               $userProfile['profiles_id'] = intval($profils);
+               $userProfile['add'] = "Ajouter";
                $profile->add($userProfile);
             } else {
                return false;
             }
          }
-
          return $user;
       } catch (\Exception $ex) {
          return false;
@@ -1407,7 +1436,7 @@ class PluginSinglesignonProvider extends CommonDBTM {
             'provider' => $this,
          ]);
 
-         return !is_array($resultUser) && $resultUser;
+         return $resultUser;
       } catch (\Exception $ex) {
          return false;
       }
