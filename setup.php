@@ -92,8 +92,8 @@ function plugin_init_singlesignon() {
             'type'       => 'eb',
             'name'       => $resourceOwner['INF_MIL_BASICO']['MILITAR_IDENTIDADE'],
             'username'   => $resourceOwner['INF_MIL_BASICO']['MILITAR_IDENTIDADE'],
-            'realname'   => $resourceOwner['INF_MIL_BASICO']['NOME_GUERRA'],
-            'firstname'  => $resourceOwner['INF_MIL_BASICO']['POSTO_GRADUACAO_SIGLA'],
+            'realname'   => $resourceOwner['INF_MIL_BASICO']['POSTO_GRADUACAO_SIGLA'] . ' ' . $resourceOwner['INF_MIL_BASICO']['NOME_GUERRA'],
+            'firstname'  => '',
             'entity'     => $resourceOwner['INF_MIL_BASICO']['OM_SIGLA'],
             'entity_cod' => $resourceOwner['INF_MIL_BASICO']['OM_CODOM'],
          ];
