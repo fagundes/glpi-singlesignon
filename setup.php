@@ -76,6 +76,12 @@ function plugin_init_singlesignon() {
       $user = new User();
 
       if ($user->getFromDBbyName($name)) {
+
+         $user->update([
+            'realname'  => $resourceOwner['realname'],
+            'firstname' => $resourceOwner['firstname'],
+         ]);
+
          return $user->fields['id'];
       }
 
@@ -149,7 +155,7 @@ function plugin_version_singlesignon() {
    return [
       'name'           => __sso('Single Sign-on'),
       'version'        => PLUGIN_SINGLESIGNON_VERSION,
-      'author'         => 'Edgard Lorraine Messias',
+      'author'         => 'Edgard Lorraine Messias, Marcus Vinícius Lacerda Fagundes',
       'homepage'       => 'https://github.com/edgardmessias/glpi-singlesignon',
       'minGlpiVersion' => '0.85',
    ];
