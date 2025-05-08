@@ -28,10 +28,6 @@
 //Disable CSRF token
 define('GLPI_USE_CSRF_CHECK', 0);
 
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
-
 include('../../../inc/includes.php');
 
 $provider_id = PluginSinglesignonToolbox::getCallbackParameters('provider');
